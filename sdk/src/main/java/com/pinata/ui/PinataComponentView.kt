@@ -1,9 +1,15 @@
 package com.pinata.ui
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.util.AttributeSet
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -37,6 +43,7 @@ abstract class PinataComponentView @JvmOverloads constructor(
   var environment: PinataEnvironment = PinataEnvironment.PRODUCTION
   var userToken: String? = null
   var companyName: String? = null
+  var errorMessage: String? = null
   /** Escape hatch for `customization` keys the SDK does not type yet; typed values win. */
   var extraCustomization: JSONObject = JSONObject()
   var onMarketplaceOpenListener: OnMarketplaceOpenListener? = null
@@ -53,6 +60,7 @@ abstract class PinataComponentView @JvmOverloads constructor(
   init {
     context.theme.obtainStyledAttributes(attrs, R.styleable.PinataComponentView, 0, 0).apply {
       getString(R.styleable.PinataComponentView_pinataCompanyName)?.let { companyName = it }
+      getString(R.styleable.PinataComponentView_pinataErrorMessage)?.let { errorMessage = it }
       environment = PinataEnvironment.entries[
         getInt(R.styleable.PinataComponentView_pinataEnvironment, environment.ordinal)
       ]
@@ -67,11 +75,11 @@ abstract class PinataComponentView @JvmOverloads constructor(
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     settings.setSupportMultipleWindows(true)
-    webChromeClient = PopupsToCustomTabs()
+    webChromeClient = ComponentChromeClient()
     webViewClient = object : WebViewClient() {
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        if (!request.isForMainFrame) return false
-        CustomTabsIntent.Builder().build().launchUrl(view.context, request.url)
+        if (!request.isForMainFrame && request.url.scheme !in SYSTEM_SCHEMES) return false
+        openExternally(view.context, request.url)
         return true
       }
     }
@@ -129,7 +137,7 @@ abstract class PinataComponentView @JvmOverloads constructor(
     buildCustomizationJson(extraCustomization, componentCustomization(), usesEventMode, companyName)
 
   internal open fun elementAttributes(): String =
-    buildElementAttributes(environment, userToken, buildCustomization())
+    buildElementAttributes(environment, userToken, buildCustomization(), errorMessage)
 
   private fun buildHostPage(): String =
     buildHostPage(environment.scriptUrl, componentTag, elementAttributes())
@@ -152,10 +160,12 @@ internal fun buildElementAttributes(
   environment: PinataEnvironment,
   userToken: String?,
   customization: JSONObject,
+  errorMessage: String? = null,
 ): String {
   val attributes = StringBuilder(" useFixedHeight=\"false\"")
   environment.elementEnvironment?.let { attributes.append(" environment=\"$it\"") }
   userToken?.let { attributes.append(" usertoken=\"${escapeAttribute(it)}\"") }
+  errorMessage?.let { attributes.append(" errorMessage=\"${escapeAttribute(it)}\"") }
   attributes.append(" customization='${escapeAttribute(customization.toString())}'")
   return attributes.toString()
 }
@@ -183,8 +193,26 @@ internal fun buildHostPage(scriptUrl: String, componentTag: String, elementAttri
 internal fun escapeAttribute(value: String) =
   value.replace("&", "&amp;").replace("'", "&#39;").replace("\"", "&quot;")
 
-/** Opens every window.open() target in Chrome Custom Tabs instead of a second WebView. */
-private class PopupsToCustomTabs : WebChromeClient() {
+internal val SYSTEM_SCHEMES = setOf("mailto", "tel", "sms")
+
+internal fun openExternally(context: Context, uri: Uri) {
+  if (uri.scheme !in SYSTEM_SCHEMES) return CustomTabsIntent.Builder().build().launchUrl(context, uri)
+  try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+  } catch (_: ActivityNotFoundException) {
+  }
+}
+
+private class ComponentChromeClient : WebChromeClient() {
+
+  override fun onShowFileChooser(
+    webView: WebView,
+    filePathCallback: ValueCallback<Array<Uri>>,
+    fileChooserParams: FileChooserParams,
+  ): Boolean {
+    showFileChooser(webView.context, filePathCallback, fileChooserParams)
+    return true
+  }
 
   override fun onCreateWindow(
     view: WebView,
@@ -195,8 +223,8 @@ private class PopupsToCustomTabs : WebChromeClient() {
     val popup = WebView(view.context)
     popup.webViewClient = object : WebViewClient() {
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        CustomTabsIntent.Builder().build().launchUrl(view.context, request.url)
-        view.post { view.destroy() }
+        openExternally(view.context, request.url)
+        Handler(Looper.getMainLooper()).post { view.destroy() }
         return true
       }
     }

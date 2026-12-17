@@ -91,6 +91,21 @@ class CustomizationTest {
   }
 
   @Test
+  fun `credit engine customization uses the web keys`() {
+    val json = CreditEngineCustomization().apply {
+      rentReportingTitle = "Rent history"
+      creditScoreTitle = "Score"
+      currentPageUrl = "app://home"
+    }.toJson()!!
+
+    assertEquals("Rent history", json.getString("rentReportingTitle"))
+    assertEquals("Score", json.getString("creditScoreTitle"))
+    assertEquals("app://home", json.getString("currentPageUrl"))
+    assertEquals(3, json.length())
+    assertNull(CreditEngineCustomization().toJson())
+  }
+
+  @Test
   fun `renter attributes serialize under attributes`() {
     val json = PreviewCustomization().apply { attributes.zipCode = "33130" }.toJson()!!
     assertEquals("33130", json.getJSONObject("attributes").getString("zipCode"))
