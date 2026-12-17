@@ -31,7 +31,7 @@ Then add the dependency to your app module:
 
 ```kotlin
 dependencies {
-  implementation("ai.pinata:pinata-ui:0.4.0")
+  implementation("ai.pinata:pinata-ui:0.5.0")
 }
 ```
 
