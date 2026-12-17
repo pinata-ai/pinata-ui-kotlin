@@ -1,7 +1,10 @@
 package com.pinata.ui
 
 import android.annotation.SuppressLint
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import android.os.Message
 import android.util.AttributeSet
 import android.webkit.WebChromeClient
@@ -72,8 +75,8 @@ abstract class PinataComponentView @JvmOverloads constructor(
     webChromeClient = PopupsToCustomTabs()
     webViewClient = object : WebViewClient() {
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        if (!request.isForMainFrame) return false
-        CustomTabsIntent.Builder().build().launchUrl(view.context, request.url)
+        if (!request.isForMainFrame && request.url.scheme !in SYSTEM_SCHEMES) return false
+        openExternally(view.context, request.url)
         return true
       }
     }
@@ -187,6 +190,16 @@ internal fun buildHostPage(scriptUrl: String, componentTag: String, elementAttri
 internal fun escapeAttribute(value: String) =
   value.replace("&", "&amp;").replace("'", "&#39;").replace("\"", "&quot;")
 
+internal val SYSTEM_SCHEMES = setOf("mailto", "tel", "sms")
+
+internal fun openExternally(context: Context, uri: Uri) {
+  if (uri.scheme !in SYSTEM_SCHEMES) return CustomTabsIntent.Builder().build().launchUrl(context, uri)
+  try {
+    context.startActivity(Intent(Intent.ACTION_VIEW, uri))
+  } catch (_: ActivityNotFoundException) {
+  }
+}
+
 /** Opens every window.open() target in Chrome Custom Tabs instead of a second WebView. */
 private class PopupsToCustomTabs : WebChromeClient() {
 
@@ -199,7 +212,7 @@ private class PopupsToCustomTabs : WebChromeClient() {
     val popup = WebView(view.context)
     popup.webViewClient = object : WebViewClient() {
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
-        CustomTabsIntent.Builder().build().launchUrl(view.context, request.url)
+        openExternally(view.context, request.url)
         view.post { view.destroy() }
         return true
       }

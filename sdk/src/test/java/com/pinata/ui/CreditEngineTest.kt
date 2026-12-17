@@ -1,9 +1,13 @@
 package com.pinata.ui
 
 import android.app.Activity
+import android.content.Intent
+import android.net.Uri
+import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -19,6 +23,15 @@ class CreditEngineTest {
   private val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
   private val creditEngine = PinataCreditEngineView(activity)
   private val webView = creditEngine.getChildAt(0) as WebView
+
+  private fun request(url: String, mainFrame: Boolean) = object : WebResourceRequest {
+    override fun getUrl() = Uri.parse(url)
+    override fun isForMainFrame() = mainFrame
+    override fun isRedirect() = false
+    override fun hasGesture() = true
+    override fun getMethod() = "GET"
+    override fun getRequestHeaders() = emptyMap<String, String>()
+  }
 
   @Test
   fun `loads the credit engine component with the token, the texts and the error message`() {
@@ -40,5 +53,25 @@ class CreditEngineTest {
   @Test
   fun `is not in event mode`() {
     assertFalse(creditEngine.buildCustomization().has("navigationMode"))
+  }
+
+  @Test
+  fun `a support link inside the component opens the mail app instead of replacing the component`() {
+    val overridden = shadowOf(webView).webViewClient
+      .shouldOverrideUrlLoading(webView, request("mailto:support@pinata.ai", mainFrame = false))
+
+    val started = shadowOf(activity).nextStartedActivity
+    assertTrue(overridden)
+    assertEquals(Intent.ACTION_VIEW, started.action)
+    assertEquals("mailto:support@pinata.ai", started.dataString)
+  }
+
+  @Test
+  fun `pages inside the component keep navigating in place`() {
+    val client = shadowOf(webView).webViewClient
+
+    assertFalse(client.shouldOverrideUrlLoading(webView, request("https://cdn.plaid.com/link/v2/stable/link.html", false)))
+    assertFalse(client.shouldOverrideUrlLoading(webView, request("about:blank", false)))
+    assertNull(shadowOf(activity).nextStartedActivity)
   }
 }
