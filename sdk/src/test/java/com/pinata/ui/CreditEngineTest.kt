@@ -3,6 +3,9 @@ package com.pinata.ui
 import android.app.Activity
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
+import android.os.Message
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
 import org.junit.Assert.assertEquals
@@ -73,5 +76,19 @@ class CreditEngineTest {
     assertFalse(client.shouldOverrideUrlLoading(webView, request("https://cdn.plaid.com/link/v2/stable/link.html", false)))
     assertFalse(client.shouldOverrideUrlLoading(webView, request("about:blank", false)))
     assertNull(shadowOf(activity).nextStartedActivity)
+  }
+
+  @Test
+  fun `a link that opens a new window goes to the browser and its helper web view is destroyed`() {
+    val transport = webView.WebViewTransport()
+    val message = Message.obtain(Handler(Looper.getMainLooper())).apply { obj = transport }
+    shadowOf(webView).webChromeClient.onCreateWindow(webView, false, true, message)
+    val popup = transport.webView
+
+    shadowOf(popup).webViewClient.shouldOverrideUrlLoading(popup, request("https://plaid.com/legal", mainFrame = true))
+    shadowOf(Looper.getMainLooper()).idle()
+
+    assertEquals("https://plaid.com/legal", shadowOf(activity).nextStartedActivity.dataString)
+    assertTrue(shadowOf(popup).wasDestroyCalled())
   }
 }

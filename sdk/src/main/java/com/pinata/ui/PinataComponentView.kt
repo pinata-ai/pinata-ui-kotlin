@@ -5,6 +5,8 @@ import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.util.AttributeSet
 import android.webkit.ValueCallback
@@ -222,7 +224,7 @@ private class ComponentChromeClient : WebChromeClient() {
     popup.webViewClient = object : WebViewClient() {
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         openExternally(view.context, request.url)
-        view.post { view.destroy() }
+        Handler(Looper.getMainLooper()).post { view.destroy() }
         return true
       }
     }
