@@ -228,6 +228,18 @@ class FullShoppingCustomization {
   }
 }
 
+class CreditEngineCustomization {
+  var rentReportingTitle: String? = null
+  var creditScoreTitle: String? = null
+  var currentPageUrl: String? = null
+
+  internal fun toJson() = json(
+    "rentReportingTitle" to rentReportingTitle,
+    "creditScoreTitle" to creditScoreTitle,
+    "currentPageUrl" to currentPageUrl,
+  )
+}
+
 /** Builds a JSONObject with the non-null pairs only; null when nothing was set. */
 internal fun json(vararg pairs: Pair<String, Any?>): JSONObject? {
   val obj = JSONObject()
