@@ -37,6 +37,7 @@ abstract class PinataComponentView @JvmOverloads constructor(
   var environment: PinataEnvironment = PinataEnvironment.PRODUCTION
   var userToken: String? = null
   var companyName: String? = null
+  var errorMessage: String? = null
   /** Escape hatch for `customization` keys the SDK does not type yet; typed values win. */
   var extraCustomization: JSONObject = JSONObject()
   var onMarketplaceOpenListener: OnMarketplaceOpenListener? = null
@@ -53,6 +54,7 @@ abstract class PinataComponentView @JvmOverloads constructor(
   init {
     context.theme.obtainStyledAttributes(attrs, R.styleable.PinataComponentView, 0, 0).apply {
       getString(R.styleable.PinataComponentView_pinataCompanyName)?.let { companyName = it }
+      getString(R.styleable.PinataComponentView_pinataErrorMessage)?.let { errorMessage = it }
       environment = PinataEnvironment.entries[
         getInt(R.styleable.PinataComponentView_pinataEnvironment, environment.ordinal)
       ]
@@ -129,7 +131,7 @@ abstract class PinataComponentView @JvmOverloads constructor(
     buildCustomizationJson(extraCustomization, componentCustomization(), usesEventMode, companyName)
 
   internal open fun elementAttributes(): String =
-    buildElementAttributes(environment, userToken, buildCustomization())
+    buildElementAttributes(environment, userToken, buildCustomization(), errorMessage)
 
   private fun buildHostPage(): String =
     buildHostPage(environment.scriptUrl, componentTag, elementAttributes())
@@ -152,10 +154,12 @@ internal fun buildElementAttributes(
   environment: PinataEnvironment,
   userToken: String?,
   customization: JSONObject,
+  errorMessage: String? = null,
 ): String {
   val attributes = StringBuilder(" useFixedHeight=\"false\"")
   environment.elementEnvironment?.let { attributes.append(" environment=\"$it\"") }
   userToken?.let { attributes.append(" usertoken=\"${escapeAttribute(it)}\"") }
+  errorMessage?.let { attributes.append(" errorMessage=\"${escapeAttribute(it)}\"") }
   attributes.append(" customization='${escapeAttribute(customization.toString())}'")
   return attributes.toString()
 }

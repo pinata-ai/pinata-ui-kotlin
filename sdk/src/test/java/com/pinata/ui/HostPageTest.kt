@@ -84,6 +84,13 @@ class HostPageTest {
   }
 
   @Test
+  fun `error message is escaped for the attribute and left out when not set`() {
+    val attributes = buildElementAttributes(PinataEnvironment.PRODUCTION, null, JSONObject(), "Can't load \"credit\"")
+    assertTrue(attributes.contains(" errorMessage=\"Can&#39;t load &quot;credit&quot;\""))
+    assertFalse(buildElementAttributes(PinataEnvironment.PRODUCTION, null, JSONObject()).contains("errorMessage"))
+  }
+
+  @Test
   fun `customization json is escaped inside single quotes`() {
     val attributes = buildElementAttributes(
       PinataEnvironment.PRODUCTION, null, JSONObject().put("ctaText", "Gabriel's deals"),
