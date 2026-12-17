@@ -11,6 +11,7 @@ import com.pinata.ui.MarketplaceOpenEvent
 import com.pinata.ui.OnMarketplaceOpenListener
 import com.pinata.ui.OnPinataErrorListener
 import com.pinata.ui.PinataComponentView
+import com.pinata.ui.PinataCreditEngineView
 import com.pinata.ui.PinataEnvironment
 import com.pinata.ui.PinataFullShoppingView
 import com.pinata.ui.PinataMarketplacePreviewView
@@ -46,6 +47,7 @@ class MainActivity : ComponentActivity() {
       addButton("Wallet anonymous", buildAnonWallet)
       addButton("Wallet logged in") { PinataMarketplaceWalletView(this@MainActivity).configured(token) }
       addButton("Preview logged in") { PinataMarketplacePreviewView(this@MainActivity).configured(token) }
+      addButton("Credit engine") { PinataCreditEngineView(this@MainActivity).configured(token) }
     }
 
     setContentView(LinearLayout(this).apply {
