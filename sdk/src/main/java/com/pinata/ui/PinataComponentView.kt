@@ -7,6 +7,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Message
 import android.util.AttributeSet
+import android.webkit.ValueCallback
 import android.webkit.WebChromeClient
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -72,7 +73,7 @@ abstract class PinataComponentView @JvmOverloads constructor(
     settings.javaScriptEnabled = true
     settings.domStorageEnabled = true
     settings.setSupportMultipleWindows(true)
-    webChromeClient = PopupsToCustomTabs()
+    webChromeClient = ComponentChromeClient()
     webViewClient = object : WebViewClient() {
       override fun shouldOverrideUrlLoading(view: WebView, request: WebResourceRequest): Boolean {
         if (!request.isForMainFrame && request.url.scheme !in SYSTEM_SCHEMES) return false
@@ -200,8 +201,16 @@ internal fun openExternally(context: Context, uri: Uri) {
   }
 }
 
-/** Opens every window.open() target in Chrome Custom Tabs instead of a second WebView. */
-private class PopupsToCustomTabs : WebChromeClient() {
+private class ComponentChromeClient : WebChromeClient() {
+
+  override fun onShowFileChooser(
+    webView: WebView,
+    filePathCallback: ValueCallback<Array<Uri>>,
+    fileChooserParams: FileChooserParams,
+  ): Boolean {
+    showFileChooser(webView.context, filePathCallback, fileChooserParams)
+    return true
+  }
 
   override fun onCreateWindow(
     view: WebView,
