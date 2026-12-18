@@ -49,7 +49,8 @@ a `MarketplaceOpenEvent` instead of navigating. Your app then opens Full Shoppin
 marketplace.
 
 The credit engine is self-contained: rent reporting, the credit score and their onboarding all
-happen inside the view, and it sends no navigation events to your app.
+happen inside the view, and it sends no navigation events to your app. It has its own guide:
+[CREDIT_ENGINE.md](CREDIT_ENGINE.md).
 
 ## Usage
 
@@ -107,19 +108,8 @@ In Jetpack Compose, keep the height in a state and use it in `Modifier.height(he
 When `authenticated` is `false`, the renter has no Piñata account yet: create it through your
 backend integration (see the Partner API reference) and onboard them, then pass their `userToken`.
 
-Show the credit engine. It decides what the renter sees from their account (rent reporting, the
-credit score, or the onboarding when it is still needed):
-
-```kotlin
-val creditEngine = PinataCreditEngineView(context).apply {
-  environment = PinataEnvironment.SANDBOX
-  userToken = token // required
-  customization.rentReportingTitle = "Rent reporting"
-  onErrorListener = OnPinataErrorListener { message -> Log.w("Pinata", message) }
-}
-container.addView(creditEngine, ViewGroup.LayoutParams(MATCH_PARENT, MATCH_PARENT))
-creditEngine.load()
-```
+The credit engine is shown the same way, with `PinataCreditEngineView`. Its code, customization
+and what it needs from your app are in [CREDIT_ENGINE.md](CREDIT_ENGINE.md).
 
 ## Events
 
@@ -160,9 +150,6 @@ objects such as `labels` or `colorScheme`. The two are merged key by key at ever
 added to the web component works without an SDK update. When both set the same key, the typed
 field wins.
 
-`CreditEngineCustomization` has `rentReportingTitle` and `creditScoreTitle` (the titles of the two
-sections) and `currentPageUrl` (the screen that shows the component, used in analytics).
-
 Every view also has `errorMessage`: the text the component shows when it fails to load, in place
 of its default message.
 
@@ -183,12 +170,6 @@ of its default message.
   of a `RecyclerView` or a `LazyColumn` and come back without reloading.
 - **Links:** pages that leave the component, such as a deal on the merchant's site, open in
   Chrome Custom Tabs. Email and phone links (`mailto:`, `tel:`, `sms:`) open in the device's apps.
-- **File uploads:** when the component asks for a file (the credit engine asks for the lease and
-  for a payment proof), the view opens the system file picker from the `Activity` that shows it.
-  It needs no permission and no manifest entry. Create the view with an `Activity` context.
-- **Bank connection:** the credit engine connects the renter's bank with Plaid inside the view.
-  A bank that signs in on its own site opens in Chrome Custom Tabs; after the renter finishes
-  there and closes it, the component carries on by itself after a short wait.
 - **Java:** the API is Java-friendly (setters such as `setUserToken(...)`, lambdas for listeners).
 - **Jetpack Compose:** the views are plain Android `View`s; use them through `AndroidView`, and
   call `destroy()` in its `onRelease`.
